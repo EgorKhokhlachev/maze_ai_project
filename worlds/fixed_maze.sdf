@@ -1,0 +1,734 @@
+<?xml version="1.0" ?>
+<sdf version="1.9">
+  <world name="fixed_maze_world">
+
+    <!-- Системные плагины Gazebo Sim / Harmonic -->
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics"/>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands"/>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin
+      filename="gz-sim-sensors-system"
+      name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <gravity>0 0 -9.8</gravity>
+    <magnetic_field>6e-06 2.3e-05 -4.2e-05</magnetic_field>
+    <atmosphere type="adiabatic"/>
+
+    <physics name="default_physics" type="ignored">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>250</real_time_update_rate>
+    </physics>
+
+    <light name="sun" type="directional">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 20 0 0 0</pose>
+      <diffuse>0.95 0.95 0.95 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.4 0.2 -1.0</direction>
+    </light>
+
+    <!-- Пол -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>30 30</size>
+            </plane>
+          </geometry>
+          <surface>
+            <friction>
+              <ode>
+                <mu>10.0</mu>
+                <mu2>10.0</mu2>
+              </ode>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>30 30</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.85 0.85 0.85 1</ambient>
+            <diffuse>0.90 0.90 0.90 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Лабиринт -->
+    <model name="maze_walls">
+      <static>true</static>
+      <link name="walls_link">
+
+        <!-- Внешняя рамка -->
+        <collision name="wall_north_col">
+          <pose>0 12 0.5 0 0 0</pose>
+          <geometry><box><size>24 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="wall_north_vis">
+          <pose>0 12 0.5 0 0 0</pose>
+          <geometry><box><size>24 0.2 1.0</size></box></geometry>
+          <material>
+            <ambient>0.65 0.62 0.58 1</ambient>
+            <diffuse>0.72 0.69 0.64 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- Юг: ДВЕ секции, оставляющие проход по центру -->
+        <collision name="wall_south_left_col">
+          <pose>-6.6 -12 0.5 0 0 0</pose>
+          <geometry><box><size>10.8 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="wall_south_left_vis">
+          <pose>-6.6 -12 0.5 0 0 0</pose>
+          <geometry><box><size>10.8 0.2 1.0</size></box></geometry>
+          <material>
+            <ambient>0.65 0.62 0.58 1</ambient>
+            <diffuse>0.72 0.69 0.64 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="wall_south_right_col">
+          <pose>6.6 -12 0.5 0 0 0</pose>
+          <geometry><box><size>10.8 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="wall_south_right_vis">
+          <pose>6.6 -12 0.5 0 0 0</pose>
+          <geometry><box><size>10.8 0.2 1.0</size></box></geometry>
+          <material>
+            <ambient>0.65 0.62 0.58 1</ambient>
+            <diffuse>0.72 0.69 0.64 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="wall_west_col">
+          <pose>-12 0 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 24 1.0</size></box></geometry>
+        </collision>
+        <visual name="wall_west_vis">
+          <pose>-12 0 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 24 1.0</size></box></geometry>
+          <material>
+            <ambient>0.65 0.62 0.58 1</ambient>
+            <diffuse>0.72 0.69 0.64 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="wall_east_col">
+          <pose>12 0 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 24 1.0</size></box></geometry>
+        </collision>
+        <visual name="wall_east_vis">
+          <pose>12 0 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 24 1.0</size></box></geometry>
+          <material>
+            <ambient>0.65 0.62 0.58 1</ambient>
+            <diffuse>0.72 0.69 0.64 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- Внутренние стены (как у тебя было) -->
+        <collision name="w1_col">
+          <pose>-8 8 0.5 0 0 0</pose>
+          <geometry><box><size>8 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="w1_vis">
+          <pose>-8 8 0.5 0 0 0</pose>
+          <geometry><box><size>8 0.2 1.0</size></box></geometry>
+          <material>
+            <ambient>0.55 0.50 0.45 1</ambient>
+            <diffuse>0.62 0.57 0.52 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="w2_col">
+          <pose>3 8 0.5 0 0 0</pose>
+          <geometry><box><size>10 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="w2_vis">
+          <pose>3 8 0.5 0 0 0</pose>
+          <geometry><box><size>10 0.2 1.0</size></box></geometry>
+          <material>
+            <ambient>0.55 0.50 0.45 1</ambient>
+            <diffuse>0.62 0.57 0.52 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="w3_col">
+          <pose>-4 4 0.5 0 0 0</pose>
+          <geometry><box><size>12 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="w3_vis">
+          <pose>-4 4 0.5 0 0 0</pose>
+          <geometry><box><size>12 0.2 1.0</size></box></geometry>
+          <material>
+            <ambient>0.55 0.50 0.45 1</ambient>
+            <diffuse>0.62 0.57 0.52 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="w4_col">
+          <pose>7 4 0.5 0 0 0</pose>
+          <geometry><box><size>6 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="w4_vis">
+          <pose>7 4 0.5 0 0 0</pose>
+          <geometry><box><size>6 0.2 1.0</size></box></geometry>
+          <material>
+            <ambient>0.55 0.50 0.45 1</ambient>
+            <diffuse>0.62 0.57 0.52 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="w5_col">
+          <pose>-8 0 0.5 0 0 0</pose>
+          <geometry><box><size>8 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="w5_vis">
+          <pose>-8 0 0.5 0 0 0</pose>
+          <geometry><box><size>8 0.2 1.0</size></box></geometry>
+          <material>
+            <ambient>0.55 0.50 0.45 1</ambient>
+            <diffuse>0.62 0.57 0.52 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="w6_col">
+          <pose>2 0 0.5 0 0 0</pose>
+          <geometry><box><size>8 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="w6_vis">
+          <pose>2 0 0.5 0 0 0</pose>
+          <geometry><box><size>8 0.2 1.0</size></box></geometry>
+          <material>
+            <ambient>0.55 0.50 0.45 1</ambient>
+            <diffuse>0.62 0.57 0.52 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="w7_col">
+          <pose>9 0 0.5 0 0 0</pose>
+          <geometry><box><size>4 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="w7_vis">
+          <pose>9 0 0.5 0 0 0</pose>
+          <geometry><box><size>4 0.2 1.0</size></box></geometry>
+          <material>
+            <ambient>0.55 0.50 0.45 1</ambient>
+            <diffuse>0.62 0.57 0.52 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="w8_col">
+          <pose>-3 -4 0.5 0 0 0</pose>
+          <geometry><box><size>10 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="w8_vis">
+          <pose>-3 -4 0.5 0 0 0</pose>
+          <geometry><box><size>10 0.2 1.0</size></box></geometry>
+          <material>
+            <ambient>0.55 0.50 0.45 1</ambient>
+            <diffuse>0.62 0.57 0.52 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="w9_col">
+          <pose>7 -4 0.5 0 0 0</pose>
+          <geometry><box><size>6 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="w9_vis">
+          <pose>7 -4 0.5 0 0 0</pose>
+          <geometry><box><size>6 0.2 1.0</size></box></geometry>
+          <material>
+            <ambient>0.55 0.50 0.45 1</ambient>
+            <diffuse>0.62 0.57 0.52 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="w10_col">
+          <pose>-8 -8 0.5 0 0 0</pose>
+          <geometry><box><size>8 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="w10_vis">
+          <pose>-8 -8 0.5 0 0 0</pose>
+          <geometry><box><size>8 0.2 1.0</size></box></geometry>
+          <material>
+            <ambient>0.55 0.50 0.45 1</ambient>
+            <diffuse>0.62 0.57 0.52 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="w11_col">
+          <pose>4 -8 0.5 0 0 0</pose>
+          <geometry><box><size>12 0.2 1.0</size></box></geometry>
+        </collision>
+        <visual name="w11_vis">
+          <pose>4 -8 0.5 0 0 0</pose>
+          <geometry><box><size>12 0.2 1.0</size></box></geometry>
+          <material>
+            <ambient>0.55 0.50 0.45 1</ambient>
+            <diffuse>0.62 0.57 0.52 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- Вертикальные стенки -->
+        <collision name="v1_col">
+          <pose>-10 6 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+        </collision>
+        <visual name="v1_vis">
+          <pose>-10 6 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+          <material>
+            <ambient>0.58 0.53 0.48 1</ambient>
+            <diffuse>0.66 0.60 0.55 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="v2_col">
+          <pose>-6 2 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+        </collision>
+        <visual name="v2_vis">
+          <pose>-6 2 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+          <material>
+            <ambient>0.58 0.53 0.48 1</ambient>
+            <diffuse>0.66 0.60 0.55 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="v3_col">
+          <pose>-2 6 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+        </collision>
+        <visual name="v3_vis">
+          <pose>-2 6 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+          <material>
+            <ambient>0.58 0.53 0.48 1</ambient>
+            <diffuse>0.66 0.60 0.55 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="v4_col">
+          <pose>2 2 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+        </collision>
+        <visual name="v4_vis">
+          <pose>2 2 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+          <material>
+            <ambient>0.58 0.53 0.48 1</ambient>
+            <diffuse>0.66 0.60 0.55 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="v5_col">
+          <pose>6 6 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+        </collision>
+        <visual name="v5_vis">
+          <pose>6 6 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+          <material>
+            <ambient>0.58 0.53 0.48 1</ambient>
+            <diffuse>0.66 0.60 0.55 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="v6_col">
+          <pose>10 2 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+        </collision>
+        <visual name="v6_vis">
+          <pose>10 2 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+          <material>
+            <ambient>0.58 0.53 0.48 1</ambient>
+            <diffuse>0.66 0.60 0.55 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="v7_col">
+          <pose>-10 -2 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+        </collision>
+        <visual name="v7_vis">
+          <pose>-10 -2 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+          <material>
+            <ambient>0.58 0.53 0.48 1</ambient>
+            <diffuse>0.66 0.60 0.55 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="v8_col">
+          <pose>-2 -2 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+        </collision>
+        <visual name="v8_vis">
+          <pose>-2 -2 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+          <material>
+            <ambient>0.58 0.53 0.48 1</ambient>
+            <diffuse>0.66 0.60 0.55 1</diffuse>
+          </material>
+        </visual>
+
+        <collision name="v9_col">
+          <pose>4 -6 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+        </collision>
+        <visual name="v9_vis">
+          <pose>4 -6 0.5 0 0 0</pose>
+          <geometry><box><size>0.2 8 1.0</size></box></geometry>
+          <material>
+            <ambient>0.58 0.53 0.48 1</ambient>
+            <diffuse>0.66 0.60 0.55 1</diffuse>
+          </material>
+        </visual>
+
+      </link>
+    </model>
+
+    <!-- Красный шар -->
+    <model name="red_ball">
+      <static>true</static>
+      <pose>8 10 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><sphere><radius>0.25</radius></sphere></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><sphere><radius>0.25</radius></sphere></geometry>
+          <material>
+            <ambient>0.9 0.1 0.1 1</ambient>
+            <diffuse>1.0 0.1 0.1 1</diffuse>
+            <specular>0.2 0.2 0.2 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Зеленые шары -->
+    <model name="green_ball_1">
+      <static>true</static>
+      <pose>-8 6 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><sphere><radius>0.25</radius></sphere></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><sphere><radius>0.25</radius></sphere></geometry>
+          <material>
+            <ambient>0.1 0.8 0.1 1</ambient>
+            <diffuse>0.1 0.95 0.1 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="green_ball_2">
+      <static>true</static>
+      <pose>6 -2 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><sphere><radius>0.25</radius></sphere></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><sphere><radius>0.25</radius></sphere></geometry>
+          <material>
+            <ambient>0.1 0.8 0.1 1</ambient>
+            <diffuse>0.1 0.95 0.1 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="green_ball_3">
+      <static>true</static>
+      <pose>-4 -10 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="collision">
+          <geometry><sphere><radius>0.25</radius></sphere></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><sphere><radius>0.25</radius></sphere></geometry>
+          <material>
+            <ambient>0.1 0.8 0.1 1</ambient>
+            <diffuse>0.1 0.95 0.1 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <!-- ============ Робот (улучшенная модель) ============ -->
+    <model name="maze_robot">
+      <!-- Стартовая поза: верхняя часть лабиринта, "лицом" вниз (к -Y) -->
+      <pose>0 10 0.10 0 0 -1.5707963</pose>
+
+      <!-- =========================================================
+           КОРПУС: вытянутый прямоугольник (длина по X = "нос"-"корма")
+           Размер: 0.36 (длина) x 0.28 (ширина) x 0.12 (высота)
+           Колёса будут заметно выступать по бокам.
+           ========================================================= -->
+      <link name="base_link">
+        <inertial>
+          <mass>6.0</mass>
+          <inertia>
+            <ixx>0.08</ixx><iyy>0.10</iyy><izz>0.14</izz>
+            <ixy>0.0</ixy><ixz>0.0</ixz><iyz>0.0</iyz>
+          </inertia>
+        </inertial>
+
+        <collision name="base_collision">
+          <pose>0 0 0.08 0 0 0</pose>
+          <geometry>
+            <box><size>0.36 0.28 0.12</size></box>
+          </geometry>
+        </collision>
+
+        <visual name="base_visual">
+          <pose>0 0 0.08 0 0 0</pose>
+          <geometry>
+            <box><size>0.36 0.28 0.12</size></box>
+          </geometry>
+          <material>
+            <ambient>0.10 0.20 0.70 1</ambient>
+            <diffuse>0.15 0.30 0.95 1</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+          </material>
+        </visual>
+
+        <!-- ЯРКИЙ ЖЁЛТЫЙ "НОС" — сразу видно направление движения -->
+        <visual name="nose_visual">
+          <pose>0.20 0 0.10 0 0 0</pose>
+          <geometry>
+            <box><size>0.06 0.10 0.06</size></box>
+          </geometry>
+          <material>
+            <ambient>1.0 0.85 0.0 1</ambient>
+            <diffuse>1.0 0.90 0.1 1</diffuse>
+            <emissive>0.3 0.25 0.0 1</emissive>
+          </material>
+        </visual>
+
+        <!-- Полоса на верхней крышке: помогает видеть вращение сверху -->
+        <visual name="top_stripe">
+          <pose>0 0 0.145 0 0 0</pose>
+          <geometry>
+            <box><size>0.32 0.04 0.005</size></box>
+          </geometry>
+          <material>
+            <ambient>1.0 1.0 1.0 1</ambient>
+            <diffuse>1.0 1.0 1.0 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+      <!-- =========================================================
+           КОЛЁСА: вынесены за корпус (y = ±0.17), радиус 0.08
+           Корпус 0.28 м шириной → внутренняя стенка колеса на y=0.14,
+           внешняя на y=0.20. Колёса хорошо видно сбоку и сверху.
+           ========================================================= -->
+      <link name="left_wheel">
+        <pose>0 0.17 0.08 1.5707963 0 0</pose>
+        <inertial>
+          <mass>0.4</mass>
+          <inertia><ixx>0.001</ixx><iyy>0.001</iyy><izz>0.001</izz>
+                   <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><cylinder><radius>0.08</radius><length>0.04</length></cylinder></geometry>
+          <surface><friction><ode><mu>5.0</mu><mu2>5.0</mu2></ode></friction></surface>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>0.08</radius><length>0.04</length></cylinder></geometry>
+          <material>
+            <ambient>0.05 0.05 0.05 1</ambient>
+            <diffuse>0.12 0.12 0.12 1</diffuse>
+          </material>
+        </visual>
+        <!-- БЕЛАЯ МЕТКА на колесе — будет видно вращение -->
+        <visual name="spoke">
+          <pose>0.05 0 0.021 0 0 0</pose>
+          <geometry><box><size>0.05 0.01 0.002</size></box></geometry>
+          <material>
+            <ambient>1.0 1.0 1.0 1</ambient>
+            <diffuse>1.0 1.0 1.0 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+      <link name="right_wheel">
+        <pose>0 -0.17 0.08 1.5707963 0 0</pose>
+        <inertial>
+          <mass>0.4</mass>
+          <inertia><ixx>0.001</ixx><iyy>0.001</iyy><izz>0.001</izz>
+                   <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><cylinder><radius>0.08</radius><length>0.04</length></cylinder></geometry>
+          <surface><friction><ode><mu>5.0</mu><mu2>5.0</mu2></ode></friction></surface>
+        </collision>
+        <visual name="visual">
+          <geometry><cylinder><radius>0.08</radius><length>0.04</length></cylinder></geometry>
+          <material>
+            <ambient>0.05 0.05 0.05 1</ambient>
+            <diffuse>0.12 0.12 0.12 1</diffuse>
+          </material>
+        </visual>
+        <visual name="spoke">
+          <pose>0.05 0 -0.021 0 0 0</pose>
+          <geometry><box><size>0.05 0.01 0.002</size></box></geometry>
+          <material>
+            <ambient>1.0 1.0 1.0 1</ambient>
+            <diffuse>1.0 1.0 1.0 1</diffuse>
+          </material>
+        </visual>
+      </link>
+
+      <joint name="left_wheel_joint" type="revolute">
+        <parent>base_link</parent><child>left_wheel</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+          <limit><lower>-1e16</lower><upper>1e16</upper></limit>
+          <dynamics><damping>0.2</damping><friction>0.0</friction></dynamics>
+        </axis>
+      </joint>
+
+      <joint name="right_wheel_joint" type="revolute">
+        <parent>base_link</parent><child>right_wheel</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+          <limit><lower>-1e16</lower><upper>1e16</upper></limit>
+          <dynamics><damping>0.2</damping><friction>0.0</friction></dynamics>
+        </axis>
+      </joint>
+
+      <!-- Касторное колесо сзади (под кормой) -->
+      <link name="caster">
+        <pose>-0.14 0 0.035 0 0 0</pose>
+        <inertial>
+          <mass>0.05</mass>
+          <inertia><ixx>0.0001</ixx><iyy>0.0001</iyy><izz>0.0001</izz>
+                   <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><sphere><radius>0.035</radius></sphere></geometry>
+          <surface><friction><ode><mu>0.05</mu><mu2>0.05</mu2></ode></friction></surface>
+        </collision>
+        <visual name="visual">
+          <geometry><sphere><radius>0.035</radius></sphere></geometry>
+          <material>
+            <ambient>0.4 0.4 0.4 1</ambient>
+            <diffuse>0.55 0.55 0.55 1</diffuse>
+          </material>
+        </visual>
+      </link>
+      <joint name="caster_joint" type="fixed">
+        <parent>base_link</parent><child>caster</child>
+      </joint>
+
+      <!-- =========================================================
+           КАМЕРА — теперь на видимой "башенке" над носом
+           ========================================================= -->
+      <link name="camera_link">
+        <pose>0.16 0 0.20 0 0 0</pose>
+        <visual name="camera_housing">
+          <geometry><box><size>0.05 0.08 0.05</size></box></geometry>
+          <material>
+            <ambient>0.05 0.05 0.05 1</ambient>
+            <diffuse>0.10 0.10 0.10 1</diffuse>
+          </material>
+        </visual>
+        <sensor name="camera_sensor" type="camera">
+          <always_on>true</always_on>
+          <update_rate>15</update_rate>
+          <topic>/camera</topic>
+          <camera>
+            <horizontal_fov>1.047</horizontal_fov>
+            <image><width>640</width><height>480</height><format>R8G8B8</format></image>
+            <clip><near>0.05</near><far>30</far></clip>
+          </camera>
+        </sensor>
+      </link>
+      <joint name="camera_joint" type="fixed">
+        <parent>base_link</parent><child>camera_link</child>
+      </joint>
+
+      <!-- =========================================================
+           ЛИДАР — на видимом цилиндре сверху корпуса
+           ========================================================= -->
+      <link name="lidar_link">
+        <pose>0 0 0.20 0 0 0</pose>
+        <visual name="lidar_housing">
+          <geometry><cylinder><radius>0.04</radius><length>0.05</length></cylinder></geometry>
+          <material>
+            <ambient>0.6 0.0 0.0 1</ambient>
+            <diffuse>0.85 0.05 0.05 1</diffuse>
+          </material>
+        </visual>
+        <sensor name="lidar_sensor" type="gpu_lidar">
+          <always_on>true</always_on>
+          <update_rate>10</update_rate>
+          <topic>/scan</topic>
+          <lidar>
+            <scan>
+              <horizontal>
+                <samples>360</samples>
+                <resolution>1</resolution>
+                <min_angle>-3.14159</min_angle>
+                <max_angle>3.14159</max_angle>
+              </horizontal>
+            </scan>
+            <range><min>0.08</min><max>12.0</max><resolution>0.01</resolution></range>
+          </lidar>
+        </sensor>
+      </link>
+      <joint name="lidar_joint" type="fixed">
+        <parent>base_link</parent><child>lidar_link</child>
+      </joint>
+
+      <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+        <left_joint>left_wheel_joint</left_joint>
+        <right_joint>right_wheel_joint</right_joint>
+        <wheel_separation>0.34</wheel_separation>
+        <wheel_radius>0.08</wheel_radius>
+        <topic>/cmd_vel</topic>
+        <odom_topic>/odom</odom_topic>
+        <frame_id>odom</frame_id>
+        <child_frame_id>base_link</child_frame_id>
+        <odom_publish_frequency>30</odom_publish_frequency>
+        <max_linear_velocity>0.6</max_linear_velocity>
+        <max_angular_velocity>1.5</max_angular_velocity>
+        <max_linear_acceleration>1.5</max_linear_acceleration>
+        <max_angular_acceleration>3.0</max_angular_acceleration>
+      </plugin>
+    </model>
+
+  </world>
+</sdf>

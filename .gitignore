@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# ROS 2 build artifacts
+log/
+install/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# YOLO model files (большие, лучше не пушить)
+*.pt
+yolov8*.pt
+
+# Логи и временные файлы
+*.log
+*.tmp
